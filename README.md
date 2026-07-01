@@ -1,4 +1,6 @@
-# Terraform Module Template
+# tf-atom-route53-zone-aws
+
+A [tf-label](https://github.com/PlatformStackPulse/tf-label)-labeled Terraform **atom** module for AWS Route 53 hosted zones, with consistent naming/tagging, an `enabled` toggle, and native `terraform test` coverage.
 
 <!-- Badges: Update REPO_OWNER/REPO_NAME after creating from template -->
 [![CI](https://github.com/PlatformStackPulse/terraform-atom-molecule-module-template/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
@@ -9,22 +11,20 @@
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blue?logo=terraform)
 ![License](https://img.shields.io/github/license/PlatformStackPulse/terraform-atom-molecule-module-template)
 
-A production-ready template for creating Terraform modules following the **one module per repository** best practice, with built-in CI/CD, security scanning, testing, documentation generation, and publishing to public registries.
+A production-ready, single-purpose atom module in the PlatformStackPulse fleet. It follows the **one module per repository** convention and inherits the standard [tf-label](https://github.com/PlatformStackPulse/tf-label) labeling interface (`namespace`, `stage`, `name`, `tags`, `enabled`, …) so every resource it manages is named and tagged consistently across the platform.
 
 ## Features
 
-- **One Module Per Repo** — Module lives at the root; no nested `modules/` directory
-- **Registry Publishing** — Auto-publish to Terraform Registry, Artifactory, or GitLab on release
-- **Native Terraform Testing** — `terraform test` with mock providers (no external tools)
-- **Security Scanning** — Trivy IaC scanning for HIGH/CRITICAL vulnerabilities
-- **Linting** — TFLint with AWS ruleset (preset "all")
-- **Auto Documentation** — terraform-docs generates README sections on every commit
-- **GitHub Actions CI/CD** — Workflows for the full module lifecycle
-- **Auto Release** — CI passes on main → auto-tag → GitHub Release created
-- **Pre-Commit Hooks** — Format, validate, lint, docs, and security on every commit
-- **Conventional Commits** — Enforced commit message format
-- **Semantic Versioning** — Automated version management and releases
-- **DevContainer** — VS Code remote development ready
+- **Route 53 Hosted Zones** — Provisions AWS Route 53 DNS zones as a reusable atom building block
+- **tf-label Naming & Tagging** — Consistent, globally-unique IDs and standard tags via the `tf-label` context interface
+- **`enabled` Toggle** — Set `enabled = false` to create no resources (safe conditional inclusion in larger compositions)
+- **Native Terraform Testing** — Real `terraform test` unit tests with a mock AWS provider (no AWS credentials, no external tools)
+- **Security Scanning** — Trivy IaC scanning for HIGH/CRITICAL findings in CI
+- **Linting** — TFLint with the AWS ruleset
+- **Auto Documentation** — terraform-docs keeps the inputs/outputs table below in sync
+- **GitHub Actions CI/CD** — Format, validate, lint, test, and security on every push/PR
+- **Auto Release** — CI green on `main` → auto semver tag → GitHub Release
+- **Conventional Commits + Semantic Versioning** — Enforced commit format and automated versioning
 
 ## CI Pipeline
 
@@ -77,15 +77,14 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ## Usage
 
-### From GitHub
-
 ```hcl
-module "this" {
-  source = "github.com/PlatformStackPulse/terraform-aws-my-module?ref=v1.0.0"
+module "route53_zone" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-route53-zone-aws.git?ref=v1.0.0"
 
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
+  # tf-label context (used for naming + tagging)
+  namespace = "eg"
+  stage     = "test"
+  name      = "thing"
 
   tags = {
     Project = "example"
@@ -94,21 +93,16 @@ module "this" {
 }
 ```
 
-### From Terraform Registry
+Set `enabled = false` to make the module create no resources while keeping it wired into a larger composition:
 
 ```hcl
-module "this" {
-  source  = "PlatformStackPulse/my-module/aws"
-  version = "~> 1.0"
+module "route53_zone" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-route53-zone-aws.git?ref=v1.0.0"
 
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
-
-  tags = {
-    Project = "example"
-    Owner   = "platform-engineering"
-  }
+  enabled   = false
+  namespace = "eg"
+  stage     = "test"
+  name      = "thing"
 }
 ```
 
@@ -312,6 +306,22 @@ No resources.
 |------|-------------|
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled. |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Native `terraform test` unit tests live in [`tests/unit/main_test.tftest.hcl`](tests/unit/main_test.tftest.hcl). They run against a **mock AWS provider** (no credentials, no real resources) and assert only on plan-known values:
+
+- `creates_when_enabled` — with default inputs, `output.enabled == true`.
+- `disabled_creates_nothing` — with `enabled = false`, `output.enabled == false` (module creates no resources).
+
+Run them:
+
+```bash
+terraform init -backend=false
+terraform test -test-directory=tests/unit          # or: make test-unit
+```
+
+Integration tests (real AWS, opt-in) live in [`tests/integration/`](tests/integration/) and run with `terraform test -test-directory=tests/integration` (`make test-integration`).
 
 ## Learning Materials
 
