@@ -81,7 +81,7 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ```hcl
 module "route53_zone" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-route53-zone-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-route53-zone-aws.git?ref=v1.1.0"
 
   # tf-label context (used for naming + tagging)
   namespace = "eg"
@@ -99,7 +99,7 @@ Set `enabled = false` to make the module create no resources while keeping it wi
 
 ```hcl
 module "route53_zone" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-route53-zone-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-route53-zone-aws.git?ref=v1.1.0"
 
   enabled   = false
   namespace = "eg"
